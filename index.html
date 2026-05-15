@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Somatório de Sessões — Landing Page.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: #2F52A0; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: #21B1E7; }
+    body { background: #EEF3FF; }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800 antialiased">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-2xl font-bold">Orçamento de LP — Quantidades e Tempo</h1>
+      <p class="text-sm text-slate-600 mt-1">Defina as quantidades por sub-seção. O total é somado automaticamente.</p>
+    </header>
+
+    <!-- CAMPO CLIENTE (OBRIGATÓRIO) -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 mb-6">
+      <h2 class="text-lg font-semibold text-slate-800 mb-3">Cliente</h2>
+      <input 
+        type="text" 
+        id="clienteNome"
+        placeholder="Digite o nome do cliente..."
+        required
+        aria-required="true"
+        class="w-full sm:w-1/2 px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      />
+      <p id="clienteErro" class="hidden text-sm text-red-600 mt-2">Informe o nome do cliente.</p>
+    </section>
+
+    <main class="bg-white shadow-sm rounded-2xl p-0 sm:p-0">
+      <!-- Painel de resumo -->
+      <div class="sticky top-0 z-40">
+        <section aria-live="polite"
+          class="grid gap-3 sm:grid-cols-3 p-4 sm:p-6 border-b border-slate-200
+                 bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60">
+          <div class="rounded-xl border border-slate-200 p-4 bg-white">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Sessões totais</div>
+            <div id="totalSessoes" class="text-2xl font-semibold mt-1">0</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 p-4 bg-white">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Tempo total (min)</div>
+            <div id="totalMin" class="text-2xl font-semibold mt-1">0</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 p-4 bg-white">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Tempo total (h:min)</div>
+            <div id="totalHoras" class="text-2xl font-semibold mt-1">0h 00min</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Lista de grupos -->
+      <section id="grupos" class="p-4 sm:p-6"></section>
+
+      <!-- Ações -->
+      <section class="px-4 sm:px-6 pb-6">
+        <div class="flex items-center justify-between gap-3">
+          <button id="btnLimpar" type="button"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+            Limpar quantidades
+          </button>
+
+          <button id="btnExportar" type="button"
+            class="px-4 py-2 rounded-xl bg-indigo-600 text-white transition opacity-50 cursor-not-allowed"
+            disabled>
+            Exportar .TXT
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="mt-8 text-xs text-slate-500">
+      <p>Criado por: Eficaz Marketing e Tecnologia | Versão 1.1.0</p>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * CONFIGURAÇÃO DOS GRUPOS E ITENS
+     */
+    const CONFIG_GRUPOS = [
+      {
+        numero: 1,
+        titulo: 'CABEÇALHO',
+        itens: [
+          { id: '1a', rotulo: 'a - 1 coluna (Texto e CTA)', minutos: 80 },
+          { id: '1c', rotulo: 'c - 2 colunas (Texto, CTA à esquerda + Formulário RD station, Egoi, etc.. à direita)', minutos: 120 },
+          { id: '1b', rotulo: 'b - 2 colunas (Texto, CTA à esquerda + Arte à direita)', minutos: 180 },
+        ]
+      },
+      {
+        numero: 2,
+        titulo: 'INFORMATIVOS',
+        itens: [
+          { id: '2a', rotulo: 'a - Grade de ícones', minutos: 60 },
+          { id: '2b', rotulo: 'b - Grade de ícones com texto', minutos: 75 },
+          { id: '2c', rotulo: 'c - Grade de ícones com texto e botões', minutos: 90 },
+        ]
+      },
+      {
+        numero: 3,
+        titulo: 'INFORMAÇÕES DO PRODUTO/SERVIÇO',
+        itens: [
+          { id: '3a', rotulo: 'a - Sessão com 1 coluna', minutos: 90 },
+          { id: '3b', rotulo: 'b - Sessão com 2 colunas', minutos: 100 },
+          { id: '3c', rotulo: 'c - Sessão com 1 coluna + Arte', minutos: 110 },
+          { id: '3d', rotulo: 'd - 2 colunas (Texto e Arte em lados alternados)', minutos: 120 },
+          { id: '3e', rotulo: 'e - Até 6 grades de itens (com ou sem ícones)', minutos: 80 },
+          { id: '3f', rotulo: 'f - Até 12 grades de itens (com ou sem ícones)', minutos: 110 },
+        ]
+      },
+      {
+        numero: 4,
+        titulo: 'PROVA SOCIAL',
+        itens: [
+          { id: '4a', rotulo: 'a - Até 4 frases de testemunhas', minutos: 60 },
+          { id: '4b', rotulo: 'b - Carrossel de prints (WhatsApp, Instagram, etc.)', minutos: 90 },
+        ]
+      },
+      {
+        numero: 5,
+        titulo: 'DÚVIDAS',
+        itens: [
+          { id: '5a', rotulo: 'a - FAQ (efeito sanfona)', minutos: 120 },
+          { id: '5b', rotulo: 'b - Grades/links que abrem outras páginas', minutos: 80 },
+        ]
+      },
+      {
+        numero: 6,
+        titulo: 'CONTATO',
+        itens: [
+          { id: '6a', rotulo: 'a - 1 coluna texto + formulário externo (RD Station, E-goi, etc.)', minutos: 90 },
+          { id: '6b', rotulo: 'b - 2 colunas, texto esq./dir. + formulário externo', minutos: 120 },
+          { id: '6c', rotulo: 'c - 1 coluna texto + formulário interno (WhatsApp)', minutos: 180 },
+          { id: '6d', rotulo: 'd - 2 colunas, texto esq./dir. + formulário interno (WhatsApp)', minutos: 210 },
+        ]
+      },
+      {
+        numero: 7,
+        titulo: 'RODAPÉ',
+        itens: [
+          { id: '7a', rotulo: 'a - Rodapé simples (infos, redes e topo)', minutos: 40 },
+          { id: '7b', rotulo: 'b - Rodapé personalizado (+ botão WhatsApp)', minutos: 60 },
+        ]
+      },
+    ];
+
+    const BG_IMPAR = '#F2F6FF';
+    const BG_PAR   = '#FFFFFF';
+
+    // Estado das quantidades por item
+    const state = {};
+    CONFIG_GRUPOS.forEach(g => g.itens.forEach(i => state[i.id] = 0));
+
+    // Helpers
+    const clampInt = (v) => {
+      const n = parseInt(String(v).replace(/[^\d-]/g, ''), 10);
+      return Number.isFinite(n) ? Math.max(0, n) : 0;
+    };
+
+    const formatHorasMin = (totalMin) => {
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return `${h}h ${String(m).padStart(2, '0')}min`;
+    };
+
+    const limparPrefixoRotulo = (rotulo) => {
+      // Remove padrões como "a - ", "b - " no início, mantendo o resto
+      return String(rotulo).replace(/^[a-z]\s*-\s*/i, '').trim();
+    };
+
+    const slugFile = (txt) => {
+      return (txt || 'briefing')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // remove acentos
+        .replace(/[^a-z0-9]+/gi, '-')
+        .replace(/^-+|-+$/g, '')
+        .toLowerCase();
+    };
+
+    const tituloBonito = (t) => t.charAt(0) + t.slice(1).toLowerCase();
+
+    // Containers UI
+    const $grupos       = document.getElementById('grupos');
+    const $totalSessoes = document.getElementById('totalSessoes');
+    const $totalMin     = document.getElementById('totalMin');
+    const $totalHoras   = document.getElementById('totalHoras');
+    const $clienteNome  = document.getElementById('clienteNome');
+    const $clienteErro  = document.getElementById('clienteErro');
+    const $btnExportar  = document.getElementById('btnExportar');
+
+    // Render
+    function renderGrupos() {
+      $grupos.innerHTML = '';
+
+      CONFIG_GRUPOS.forEach((grupo, idx) => {
+        const bg = (idx % 2 === 0) ? BG_IMPAR : BG_PAR;
+
+        const wrapper = document.createElement('section');
+        wrapper.className = 'rounded-2xl border border-slate-200 overflow-hidden mb-5';
+        wrapper.style.backgroundColor = bg;
+
+        const header = document.createElement('div');
+        header.className = 'px-4 py-3 border-b border-slate-200 flex items-center justify-between';
+        header.innerHTML = `
+          <div class="flex items-baseline gap-2">
+            <span class="text-sm font-semibold text-slate-500">${grupo.numero} -</span>
+            <h2 class="text-base font-semibold text-slate-800">${grupo.titulo}</h2>
+          </div>
+          <div class="hidden sm:block text-xs text-slate-500"> </div>
+        `;
+
+        const headRow = document.createElement('div');
+        headRow.className = 'grid grid-cols-12 gap-2 text-xs font-medium text-slate-500 px-4 pt-3';
+        headRow.innerHTML = `
+          <div class="col-span-8 sm:col-span-8">Sub-seção</div>
+          <div class="col-span-2 sm:col-span-2 text-right sm:text-left">Tempo/unidade</div>
+          <div class="col-span-2 sm:col-span-2 text-right">Qtd.</div>
+        `;
+
+        const body = document.createElement('div');
+        body.className = 'mt-1';
+
+        grupo.itens.forEach(item => {
+          const linha = document.createElement('div');
+          linha.className = 'grid grid-cols-12 gap-2 items-center px-4 py-3 hover:bg-slate-200';
+
+          const colNome = document.createElement('div');
+          colNome.className = 'col-span-8 sm:col-span-8';
+          colNome.innerHTML = `<label for="qtd_${item.id}" class="font-medium text-slate-800">${item.rotulo}</label>`;
+
+          const colTempo = document.createElement('div');
+          colTempo.className = 'col-span-2 sm:col-span-2 sm:text-left text-right text-slate-600';
+          colTempo.textContent = `${item.minutos} min`;
+
+          const colQtd = document.createElement('div');
+          colQtd.className = 'col-span-2 sm:col-span-2 flex justify-end';
+          const valueForRender = (state[item.id] && state[item.id] > 0) ? state[item.id] : '';
+          colQtd.innerHTML = `
+            <input
+              id="qtd_${item.id}"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              min="0"
+              value="${valueForRender}"
+              placeholder="0"
+              class="w-20 text-right px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              aria-label="Quantidade de ${item.rotulo}"
+            />
+          `;
+
+          linha.appendChild(colNome);
+          linha.appendChild(colTempo);
+          linha.appendChild(colQtd);
+          body.appendChild(linha);
+
+          const $inp = linha.querySelector('input');
+          $inp.addEventListener('input', () => {
+            const val = clampInt($inp.value);
+            state[item.id] = val;
+            $inp.value = (val > 0) ? val : '';
+            atualizarTotais();
+          });
+
+          // Evita scroll mudar valor quando input focado
+          $inp.addEventListener('wheel', (e) => {
+            if (document.activeElement === $inp) e.preventDefault();
+          }, { passive: false });
+        });
+
+        wrapper.appendChild(header);
+        wrapper.appendChild(headRow);
+        wrapper.appendChild(body);
+        $grupos.appendChild(wrapper);
+      });
+    }
+
+    function atualizarTotais() {
+      let somaSessoes = 0;
+      let somaMinutos = 0;
+
+      CONFIG_GRUPOS.forEach(g => {
+        g.itens.forEach(i => {
+          const qtd = state[i.id] || 0;
+          somaSessoes += qtd;
+          somaMinutos += qtd * i.minutos;
+        });
+      });
+
+      $totalSessoes.textContent = somaSessoes;
+      $totalMin.textContent     = somaMinutos;
+      $totalHoras.textContent   = formatHorasMin(somaMinutos);
+
+      updateExportButtonState();
+    }
+
+    // Habilita/desabilita o botão de exportar com base no nome + total de sessões
+    function updateExportButtonState() {
+      const nomeOk = ($clienteNome.value || '').trim().length > 0;
+      const totalOk = parseInt($totalSessoes.textContent, 10) >= 1;
+
+      if (nomeOk && totalOk) {
+        $btnExportar.disabled = false;
+        $btnExportar.classList.remove('opacity-50', 'cursor-not-allowed');
+      } else {
+        $btnExportar.disabled = true;
+        $btnExportar.classList.add('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    // Exporta o briefing em .txt (agrupado por seção)
+    function exportarBriefingTXT() {
+      const nomeCliente = ($clienteNome.value || '').trim();
+
+      // Validação obrigatória
+      if (!nomeCliente) {
+        $clienteNome.focus();
+        $clienteNome.classList.add('ring-2', 'ring-red-500', 'border-red-500');
+        $clienteErro.classList.remove('hidden');
+        return;
+      } else {
+        $clienteNome.classList.remove('ring-2', 'ring-red-500', 'border-red-500');
+        $clienteErro.classList.add('hidden');
+      }
+
+      const totalSessoes = $totalSessoes.textContent.trim();
+      const totalTempoHM = $totalHoras.textContent.trim();
+
+      const linhasPorGrupo = [];
+      CONFIG_GRUPOS.forEach((g) => {
+        const linhasItens = [];
+        g.itens.forEach(i => {
+          const qtd = state[i.id] || 0;
+          if (qtd > 0) {
+            const rotuloLimpo = limparPrefixoRotulo(i.rotulo);
+            linhasItens.push(`    - ${rotuloLimpo} = ${qtd}`);
+          }
+        });
+        if (linhasItens.length) {
+          const titulo = `${g.numero} - ${tituloBonito(g.titulo)}:`;
+          linhasPorGrupo.push(titulo, ...linhasItens, '');
+        }
+      });
+
+      const conteudo = [
+        `Nome do cliente: ${nomeCliente}`,
+        `Sessões totais: ${totalSessoes}`,
+        `Tempo total: ${totalTempoHM}`,
+        ``,
+        ...(linhasPorGrupo.length
+          ? linhasPorGrupo
+          : ['Itens selecionados:', '    - (nenhum item selecionado)'])
+      ].join('\n');
+
+      const blob = new Blob([conteudo], { type: 'text/plain;charset=utf-8' });
+      const url  = URL.createObjectURL(blob);
+      const nomeArquivo = `briefing-${slugFile(nomeCliente)}.txt`;
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nomeArquivo;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // Ações
+    document.getElementById('btnLimpar').addEventListener('click', () => {
+      Object.keys(state).forEach(k => state[k] = 0);
+      renderGrupos();
+      atualizarTotais();
+      $clienteNome.value = '';
+      $clienteNome.classList.remove('ring-2', 'ring-red-500', 'border-red-500');
+      $clienteErro.classList.add('hidden');
+      updateExportButtonState();
+    });
+
+    document.getElementById('btnExportar').addEventListener('click', exportarBriefingTXT);
+
+    // Observa alterações do nome do cliente para (des)ativar o botão
+    $clienteNome.addEventListener('input', () => {
+      if (($clienteNome.value || '').trim()) {
+        $clienteNome.classList.remove('ring-2', 'ring-red-500', 'border-red-500');
+        $clienteErro.classList.add('hidden');
+      }
+      updateExportButtonState();
+    });
+
+    // Inicialização
+    renderGrupos();
+    atualizarTotais();
+  </script>
+</body>
+</html>
